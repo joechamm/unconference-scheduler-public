@@ -1,6 +1,44 @@
 ## Synopsis
 
-UnConferenceScheduler is a node.js based application to assist in last minute scheduling between groups of investors and entrepreneurs. This is the public repository for work that was done in 2014. 
+UnConferenceScheduler is a node.js based application to assist in last minute scheduling between groups of investors and entrepreneurs. This is the public repository for work that was done in 2014.
+
+The data in `data/` is demo data using fictional characters and companies from The Simpsons. It is not production participant data.
+
+## Requirements
+
+- Node.js 18 or newer
+- npm
+
+## Getting started
+
+Install dependencies:
+
+```sh
+npm install
+```
+
+Build the browser application:
+
+```sh
+npm run build
+```
+
+Run the API and frontend in separate terminals:
+
+```sh
+npm run start:api
+npm start
+```
+
+The frontend is served at `http://localhost:5000` and proxies API requests to `http://localhost:5001`.
+
+Set `PORT` to change the frontend port or `API_PORT` to change the API port.
+
+## Tests
+
+```sh
+npm test
+```
 
 ## Contributors
 

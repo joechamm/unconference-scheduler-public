@@ -9,8 +9,11 @@ var Promise = require('bluebird');
 
 Promise.promisifyAll(fs);
 
-var Entrepreneurs = fs.readFileAsync(fileName, 'utf8')
-  .then(JSON.parse);
+var Companies = fs.readFileAsync(fileName, 'utf8')
+  .then(JSON.parse)
+  .then(function (data) {
+    return data.entrepreneurs;
+  });
 
 function _mapAttributes(company) {
   return {
@@ -31,7 +34,7 @@ function _mapAllAttributes(company) {
 
 function _find(companies, id) {
   var match = _.find(companies, function (company) {
-    return company._id === parseInt(id);
+    return String(company._id) === String(id);
   });
   if (!match) {
     throw new Promise.RejectionError("ID not found");
@@ -52,13 +55,15 @@ DS.prototype.allCompanies = function () {
 };
 
 DS.prototype.allEntrepreneurs = function () {
-  var entrepreneurs = Companies.map(_where, {type: 'entrepreneur'});
-  return entrepreneurs.map(_mapAllAttributes);
+  return Companies.then(function (companies) {
+    return _where(companies, {type: 'entrepreneur'});
+  }).map(_mapAllAttributes);
 };
 
 DS.prototype.allInvestors = function () {
-  var investors = Companies.map(_where, {type: 'investors'});
-  return investors.map(_mapAllAttributes);
+  return Companies.then(function (companies) {
+    return _where(companies, {type: 'investor'});
+  }).map(_mapAllAttributes);
 };
 
 DS.prototype.find = function (id) {
@@ -84,7 +89,7 @@ function _returnUser(newUser) {
 function _matchPasswords(req) {
   console.log(req.body.username);
   return _findByUsername(req.body.username).then(function (activeUser) {
-    console.log(activeuser);
+    console.log(activeUser);
     if (activeUser && req.body.password === activeUser.password) {
       return activeUser;
     } else {
