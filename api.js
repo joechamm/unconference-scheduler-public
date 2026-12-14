@@ -1,83 +1,27 @@
-var restify = require('restify');
-var _ = require('underscore');
-var sha1 = require('sha1');
-
+var express = require('express');
 var DS = require('./DS');
 
-var server = restify.createServer({ name: 'api' });
-
-server
-  .use(restify.fullResponse())
-  .use(restify.bodyParser())
-
+var app = express();
 var ds = new DS();
 
-server.get('/api/entrepreneurs', function (req, res, next) {
-  ds.allCompanies().then(function (c) { res.send(c); })
-    .catch(function(err) { res.send(500, err) });
+app.use(express.json());
+
+app.get('/api/entrepreneurs', function (req, res) {
+  ds.allCompanies()
+    .then(function (companies) { res.json(companies); })
+    .catch(function (err) { res.status(500).json({error: err.message}); });
 });
 
-server.get("/api/entrepreneurs/:id", function(req, res, next) {
-    ds.find(req.params.key)
-             .then(function(m) { res.send(m); })
-             .error(function (e) {
-               res.send(400, {err: e.message});
-             })
-            .catch(function(err) { res.send(500, err) });
-});
-
-server.post('/api/auth/session', function(req, res, next) {
-
-  if (!req.body.username || !req.body.password) {
-    res.send(422, {status: 'err',
-      error: 'Username and password are two required fields.'
-    });
-    next();
-  }
-
-  ds.authUser(req)
-    .then(function(activeUser) {
-      res.header('Set-Cookie', 'session=' + activeUser.token
-                  + '; expires=Thu, 1 Aug 2030 20:00:00 UTC; path=/; HttpOnly');
-      res.send({ auth: "OK", id: activeUser.id,
-                 username: activeUser.username,
-                 email: activeUser.email });
-    })
-    .error(function(err) {
-      res.header('Set-Cookie', 'session=; HttpOnly')
-      res.send(403, { auth: "NOK", error: err.message });
-    })
-    .catch(function(err) {
-      console.log("/auth/session: %", err);
-      res.send(401, { auth: "NOK" });
-    })
-});
-
-server.get('/api/auth/session', function(req, res, next) {
-  ds.checkAuth(req)
-    .then(function(user) {
-      res.send({ auth: "OK", id: user.id, username: user.username });
-    })
-    .error(function(err) {
-      res.header('Set-Cookie', 'session=; HttpOnly')
-      res.send(403, { auth: "NOK", error: err.message });
-    })
-    .catch(function(err) {
-      console.log(err);
-      res.header('Set-Cookie', 'session=; HttpOnly')
-      res.send(500, { auth: "NOK" });
-  });
-})
-
-server.del('/api/auth/session', function(req, res, next) {
-  ds.clearSession(req)
-    .then(function() {
-      res.header('Set-Cookie', 'session=; HttpOnly')
-      res.send(200, {auth: 'NOK'});
+app.get('/api/entrepreneurs/:id', function (req, res) {
+  ds.find(req.params.id)
+    .then(function (company) { res.json(company); })
+    .catch(function (err) {
+      var status = err.message === 'ID not found' ? 404 : 500;
+      res.status(status).json({error: err.message});
     });
 });
 
-var port = process.env.PORT || 5001;
-server.listen(port, function () {
-  console.log('%s listening at %s', server.name, server.url)
-})
+var port = process.env.API_PORT || process.env.PORT || 5001;
+app.listen(port, function () {
+  console.log('API listening at %s', port);
+});

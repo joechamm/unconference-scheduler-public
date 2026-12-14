@@ -10,7 +10,7 @@ app.use('/api', proxy(url.parse('http://localhost:5001/api/')));
 
 app.use(express.static(__dirname + '/static'));
 
-var port = 5000;
+var port = process.env.PORT || 5000;
 http.createServer(app).listen(port, function () {
   console.log('Frontend listening at %s', port);
 });
